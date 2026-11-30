@@ -27,6 +27,7 @@ import java.util.UUID
         "fint.org-id=fintlabs.no",
         "novari.kafka.topic.org-id=fintlabs-no",
         "spring.kafka.admin.auto-create=false",
+        "spring.kafka.listener.auto-startup=false",
         "fint.flyt.authorization.sso.client-id=${SecurityHttpTest.INTERNAL_CLIENT_ID}",
         "novari.flyt.security.user.audience=${SecurityHttpTest.USER_AUDIENCE}",
     ],

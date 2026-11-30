@@ -277,6 +277,7 @@ org.springframework:spring-webmvc:7.1.0=compileClasspath,productionRuntimeClassp
 org.testcontainers:testcontainers-database-commons:2.0.5=testCompileClasspath,testRuntimeClasspath
 org.testcontainers:testcontainers-jdbc:2.0.5=testCompileClasspath,testRuntimeClasspath
 org.testcontainers:testcontainers-junit-jupiter:2.0.5=testCompileClasspath,testRuntimeClasspath
+org.testcontainers:testcontainers-kafka:2.0.5=testCompileClasspath,testRuntimeClasspath
 org.testcontainers:testcontainers-postgresql:2.0.5=testCompileClasspath,testRuntimeClasspath
 org.testcontainers:testcontainers:2.0.5=testCompileClasspath,testRuntimeClasspath
 org.webjars:swagger-ui:5.35.1=compileClasspath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
