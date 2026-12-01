@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.readValue
 import java.time.Duration
+import java.util.concurrent.TimeUnit
 
 /**
  * The Kafka request/reply from fint-kafka, kept for altinn-gateway, digisak-gateway and vigo-gateway, which still ask
@@ -53,7 +54,8 @@ class LegacyClientAuthorizationReplier(
         val clientId = jsonMapper.readValue<String>(request.value())
         val authorization =
             clientAuthorizationService.find(clientId) ?: ClientAuthorization(authorized = false, clientId = clientId)
-        kafkaTemplate.send(replyTo(request, authorization))
+        // Wait for Kafka, so a failed reply goes to the listener's error handling instead of the request being acknowledged.
+        kafkaTemplate.send(replyTo(request, authorization)).get(REPLY_SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS)
     }
 }
 
@@ -70,3 +72,5 @@ internal fun replyTo(
     ).apply {
         headers().add(KafkaHeaders.CORRELATION_ID, request.headers().lastHeader(KafkaHeaders.CORRELATION_ID).value())
     }
+
+private const val REPLY_SEND_TIMEOUT_SECONDS = 10L
