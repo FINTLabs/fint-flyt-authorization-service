@@ -10,17 +10,18 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.context.annotation.Import
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.test.context.transaction.TestTransaction
-import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
+import org.testcontainers.postgresql.PostgreSQLContainer
 import java.util.UUID
 
 @Testcontainers(disabledWithoutDocker = true)
@@ -67,7 +68,7 @@ class UserEntityAuditingTest
 
             authenticateAs(editorOid)
 
-            val updatedUser = userRepository.findById(checkNotNull(createdUser.id)).orElseThrow()
+            val updatedUser = checkNotNull(userRepository.findByIdOrNull(checkNotNull(createdUser.id)))
             updatedUser.sourceApplicationIds = mutableListOf(1L, 2L)
             userRepository.saveAndFlush(updatedUser)
 
@@ -100,7 +101,7 @@ class UserEntityAuditingTest
                 auditReader.findRevision(ActorRevisionEntity::class.java, secondRevision).actor,
             )
 
-            val persistedUser = userRepository.findById(createdUser.id!!).orElseThrow()
+            val persistedUser = checkNotNull(userRepository.findByIdOrNull(createdUser.id!!))
             assertEquals(Actor.User(creatorOid), persistedUser.createdBy)
             assertEquals(Actor.User(editorOid), persistedUser.lastModifiedBy)
             assertNotNull(persistedUser.createdAt)
@@ -131,7 +132,7 @@ class UserEntityAuditingTest
 
             authenticateAs(editorOid)
 
-            val updatedUser = userRepository.findById(checkNotNull(createdUser.id)).orElseThrow()
+            val updatedUser = checkNotNull(userRepository.findByIdOrNull(checkNotNull(createdUser.id)))
             updatedUser.name = "Updated Name"
             updatedUser.email = "updated@example.no"
             userRepository.saveAndFlush(updatedUser)
@@ -165,7 +166,7 @@ class UserEntityAuditingTest
                 auditReader.findRevision(ActorRevisionEntity::class.java, secondRevisionNumber).actor,
             )
 
-            val persistedUser = userRepository.findById(createdUser.id!!).orElseThrow()
+            val persistedUser = checkNotNull(userRepository.findByIdOrNull(createdUser.id!!))
             assertEquals(Actor.User(creatorOid), persistedUser.createdBy)
             assertEquals(Actor.User(editorOid), persistedUser.lastModifiedBy)
         }
@@ -205,6 +206,6 @@ class UserEntityAuditingTest
             @Container
             @ServiceConnection
             @JvmStatic
-            val postgres = PostgreSQLContainer<Nothing>("postgres:17-alpine")
+            val postgres = PostgreSQLContainer("postgres:17-alpine")
         }
     }
