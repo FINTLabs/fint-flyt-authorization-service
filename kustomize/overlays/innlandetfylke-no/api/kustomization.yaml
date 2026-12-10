@@ -24,6 +24,19 @@ patches:
       - op: add
         path: "/spec/env/-"
         value:
+            name: "fint.flyt.conexus.available"
+            value: "true"
+      - op: add
+        path: "/spec/env/-"
+        value:
+            name: "fint.flyt.conexus.sso.client-id"
+            valueFrom:
+                secretKeyRef:
+                    name: fint-flyt-conexus-oauth2-client
+                    key: fint.flyt.conexus.sso.client-id
+      - op: add
+        path: "/spec/env/-"
+        value:
          name: "novari.kafka.topic.orgId"
          value: "innlandetfylke-no"
       - op: add
