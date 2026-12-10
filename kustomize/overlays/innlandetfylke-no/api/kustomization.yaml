@@ -4,6 +4,7 @@ namespace: innlandetfylke-no
 
 resources:
   - ../../../base
+  - conexus-onepassword.yaml
 
 labels:
   - pairs:
