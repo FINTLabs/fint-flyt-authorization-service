@@ -47,6 +47,5 @@ class UserController(
         @RequestBody users: List<User>,
     ) {
         userService.putAll(users)
-        userService.publishUsers()
     }
 }

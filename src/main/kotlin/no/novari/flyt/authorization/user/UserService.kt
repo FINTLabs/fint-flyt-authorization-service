@@ -2,8 +2,6 @@ package no.novari.flyt.authorization.user
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import no.novari.flyt.audit.actor.ActorDisplayResolver
-import no.novari.flyt.authorization.user.kafka.UserPermission
-import no.novari.flyt.authorization.user.kafka.UserPermissionEntityProducerService
 import no.novari.flyt.authorization.user.model.User
 import no.novari.flyt.authorization.user.model.UserEntity
 import org.springframework.dao.DataIntegrityViolationException
@@ -16,32 +14,9 @@ import java.util.UUID
 @Service
 class UserService(
     private val userRepository: UserRepository,
-    private val userPermissionEntityProducerService: UserPermissionEntityProducerService,
     private val actorDisplayResolver: ActorDisplayResolver,
 ) {
     private val log = KotlinLogging.logger {}
-
-    fun publishUsers() {
-        log.atInfo { message = "Starting publishing users" }
-        try {
-            val userPermissions =
-                userRepository
-                    .findAll()
-                    .map(::mapFromEntityToUserPermission)
-
-            log.atInfo {
-                message = "Retrieved and mapped {} user entities"
-                arguments = arrayOf(userPermissions.size)
-            }
-            userPermissions.forEach(userPermissionEntityProducerService::send)
-            log.atInfo { message = "Successfully published users" }
-        } catch (exception: Exception) {
-            log.atError {
-                message = "Error while publishing users"
-                cause = exception
-            }
-        }
-    }
 
     fun findOrCreate(user: User): User {
         userRepository.findByObjectIdentifier(user.objectIdentifier)?.let {
@@ -50,7 +25,6 @@ class UserService(
 
         return try {
             val savedEntity = userRepository.saveAndFlush(mapFromUser(user))
-            userPermissionEntityProducerService.send(mapFromEntityToUserPermission(savedEntity))
             mapFromEntity(savedEntity)
         } catch (exception: DataIntegrityViolationException) {
             val existing = userRepository.findByObjectIdentifier(user.objectIdentifier) ?: throw exception
@@ -169,11 +143,4 @@ class UserService(
             lastModifiedBy = lastModifiedByDisplay,
             lastModifiedByActor = userEntity.lastModifiedBy,
         )
-
-    private fun mapFromEntityToUserPermission(userEntity: UserEntity): UserPermission {
-        return UserPermission(
-            objectIdentifier = checkNotNull(userEntity.objectIdentifier),
-            sourceApplicationIds = userEntity.sourceApplicationIds.toList(),
-        )
-    }
 }
