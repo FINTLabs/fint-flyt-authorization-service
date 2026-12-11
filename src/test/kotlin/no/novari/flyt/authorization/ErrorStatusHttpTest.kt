@@ -2,6 +2,7 @@ package no.novari.flyt.authorization
 
 import no.novari.flyt.authorization.support.SecurityHttpTest
 import org.hamcrest.Matchers.containsString
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
@@ -12,6 +13,7 @@ import org.springframework.http.HttpHeaders.CONTENT_TYPE
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -37,6 +39,8 @@ class ErrorStatusHttpTest : SecurityHttpTest() {
             "GET;  /api/intern/authorization/users?size=0;                  -;                -;                400; size must not be less than 1",
             "GET;  /api/intern/authorization/users?page=x;                  -;                -;                400; -",
             "GET;  /api/intern/authorization/users?sort=unknown;            -;                -;                400; Unknown sort property 'unknown'",
+            "GET;  /api/intern/authorization/users?sort=%20;                -;                -;                400; sort must be a property name",
+            "GET;  /api/intern/authorization/users?page=214748365&size=10;  -;                -;                400; page * size must not exceed",
         ],
     )
     fun `framework and validation errors get the right status`(
@@ -61,5 +65,16 @@ class ErrorStatusHttpTest : SecurityHttpTest() {
             result.andExpect(header().string(CONTENT_TYPE, MediaType.APPLICATION_PROBLEM_JSON_VALUE))
         }
         expectedDetail?.let { result.andExpect(jsonPath("$.detail").value(containsString(it))) }
+    }
+
+    @Test
+    fun `blank sort gives 400`() {
+        mockMvc
+            .perform(
+                get("/api/intern/authorization/users")
+                    .param("sort", " ")
+                    .header(AUTHORIZATION, "Bearer ${developerToken()}"),
+            ).andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.detail").value(containsString("sort must be a property name")))
     }
 }
