@@ -2,6 +2,7 @@ package no.novari.flyt.authorization.user.controller
 
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
+import jakarta.validation.constraints.Min
 import no.novari.flyt.authorization.user.UserService
 import no.novari.flyt.authorization.user.model.User
 import no.novari.flyt.authorization.user.model.UserPageResponse
@@ -28,8 +29,8 @@ class UserController(
     @GetMapping
     @Operation(summary = "List users")
     fun getUsers(
-        @RequestParam(defaultValue = "0") page: Int,
-        @RequestParam(defaultValue = "10") size: Int,
+        @RequestParam(defaultValue = "0") @Min(0, message = "page must not be less than 0") page: Int,
+        @RequestParam(defaultValue = "10") @Min(1, message = "size must not be less than 1") size: Int,
         @RequestParam(defaultValue = "name") sort: String,
     ): UserPageResponse {
         val users = userService.getAll(PageRequest.of(page, size, Sort.by(sort)))
