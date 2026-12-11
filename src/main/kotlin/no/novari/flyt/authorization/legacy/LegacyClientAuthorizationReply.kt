@@ -20,9 +20,9 @@ import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 /**
- * The Kafka request/reply from fint-kafka, kept for altinn-gateway, digisak-gateway and vigo-gateway, which still ask
- * for a client's source application over Kafka. Same topic, topic config and consumer group as before. Remove it, the
- * topic and the consumer group with FFS-2400 when the three gateways use HTTP.
+ * The Kafka request/reply from fint-kafka, kept for vigo-gateway, which still asks for a client's source application
+ * over Kafka. Same topic, topic config and consumer group as before. Remove it, the topic and the consumer group with
+ * FFS-2400 when vigo-gateway uses HTTP.
  */
 @Configuration
 class LegacyClientAuthorizationRequestTopicConfiguration {

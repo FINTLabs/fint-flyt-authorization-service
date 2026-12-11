@@ -23,8 +23,8 @@ import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 /**
- * A request as altinn-gateway, digisak-gateway and vigo-gateway send it through fint-kafka: JSON on the request topic,
- * with the reply topic and correlation ID set by `ReplyingKafkaTemplate`. The reply must be the JSON they read.
+ * A request as vigo-gateway sends it through fint-kafka: JSON on the request topic, with the reply topic and
+ * correlation ID set by `ReplyingKafkaTemplate`. The reply must be the JSON it reads.
  */
 class LegacyClientAuthorizationReplyTest : SecurityHttpTest() {
     @ParameterizedTest
