@@ -2,6 +2,8 @@ package no.novari.flyt.authorization.user.controller
 
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
+import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.Pattern
 import no.novari.flyt.authorization.user.UserService
 import no.novari.flyt.authorization.user.model.User
 import no.novari.flyt.authorization.user.model.UserPageResponse
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 
 @RestController
 @RequestMapping("$INTERNAL_API/authorization/users")
@@ -28,10 +31,17 @@ class UserController(
     @GetMapping
     @Operation(summary = "List users")
     fun getUsers(
-        @RequestParam(defaultValue = "0") page: Int,
-        @RequestParam(defaultValue = "10") size: Int,
-        @RequestParam(defaultValue = "name") sort: String,
+        @RequestParam(defaultValue = "0") @Min(0, message = "page must not be less than 0") page: Int,
+        @RequestParam(defaultValue = "10") @Min(1, message = "size must not be less than 1") size: Int,
+        // Anything but a property name fails in the database with 500. Unknown names give 400 from Spring Data.
+        @RequestParam(defaultValue = "name")
+        @Pattern(regexp = "[A-Za-z][A-Za-z0-9_.]*", message = "sort must be a property name")
+        sort: String,
     ): UserPageResponse {
+        // The database offset is an Int, so a larger offset would fail there with 500.
+        if (page.toLong() * size > Int.MAX_VALUE) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "page * size must not exceed ${Int.MAX_VALUE}")
+        }
         val users = userService.getAll(PageRequest.of(page, size, Sort.by(sort)))
 
         return UserPageResponse(

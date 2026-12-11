@@ -3,10 +3,12 @@ package no.novari.flyt.authorization.user.controller.utils
 import io.github.oshai.kotlinlogging.KotlinLogging
 import no.novari.flyt.authorization.user.AccessControlProperties
 import no.novari.flyt.authorization.user.model.User
+import org.springframework.http.HttpStatus
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy
 import org.springframework.security.core.Authentication
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.stereotype.Service
+import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 @Service
@@ -23,9 +25,14 @@ class TokenParsingUtils(
     fun getUserFromToken(jwtAuthenticationToken: JwtAuthenticationToken): User {
         return User(
             objectIdentifier =
-                UUID.fromString(
-                    requiredTokenAttribute(jwtAuthenticationToken, OBJECT_IDENTIFIER),
-                ),
+                requiredTokenAttribute(jwtAuthenticationToken, OBJECT_IDENTIFIER).let { value ->
+                    runCatching { UUID.fromString(value) }.getOrElse {
+                        throw ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Token claim '$OBJECT_IDENTIFIER' is not a UUID",
+                        )
+                    }
+                },
             name = jwtAuthenticationToken.tokenAttributes["displayname"]?.toString().orEmpty(),
             email = jwtAuthenticationToken.tokenAttributes["email"]?.toString(),
         )
@@ -64,7 +71,7 @@ class TokenParsingUtils(
         claim: String,
     ): String {
         return jwtAuthenticationToken.tokenAttributes[claim]?.toString()
-            ?: throw IllegalArgumentException("Missing token claim: $claim")
+            ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Token is missing claim '$claim'")
     }
 
     private companion object {
