@@ -5,6 +5,7 @@ import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders.ACCEPT
 import org.springframework.http.HttpHeaders.ALLOW
@@ -38,8 +39,10 @@ class ErrorStatusHttpTest : SecurityHttpTest() {
             "GET;  /api/intern/authorization/users?page=-1;                 -;                -;                400; page must not be less than 0",
             "GET;  /api/intern/authorization/users?size=0;                  -;                -;                400; size must not be less than 1",
             "GET;  /api/intern/authorization/users?page=x;                  -;                -;                400; -",
-            "GET;  /api/intern/authorization/users?sort=unknown;            -;                -;                400; Unknown sort property 'unknown'",
-            "GET;  /api/intern/authorization/users?sort=%20;                -;                -;                400; sort must be a property name",
+            "GET;  /api/intern/authorization/users?sort=unknown;            -;                -;                400; sort must be one of name|email",
+            "GET;  /api/intern/authorization/users?sort=name.value;         -;                -;                400; sort must be one of name|email",
+            "GET;  /api/intern/authorization/users?sort=createdBy;          -;                -;                400; sort must be one of name|email",
+            "GET;  /api/intern/authorization/users?sort=%20;                -;                -;                400; sort must be one of name|email",
             "GET;  /api/intern/authorization/users?page=214748365&size=10;  -;                -;                400; page * size must not exceed",
         ],
     )
@@ -67,6 +70,17 @@ class ErrorStatusHttpTest : SecurityHttpTest() {
         expectedDetail?.let { result.andExpect(jsonPath("$.detail").value(containsString(it))) }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["name", "email", "objectIdentifier", "createdAt", "lastModifiedAt"])
+    fun `every allowed sort property works`(sort: String) {
+        mockMvc
+            .perform(
+                get("/api/intern/authorization/users")
+                    .param("sort", sort)
+                    .header(AUTHORIZATION, "Bearer ${developerToken()}"),
+            ).andExpect(status().isOk)
+    }
+
     @Test
     fun `blank sort gives 400`() {
         mockMvc
@@ -75,6 +89,6 @@ class ErrorStatusHttpTest : SecurityHttpTest() {
                     .param("sort", " ")
                     .header(AUTHORIZATION, "Bearer ${developerToken()}"),
             ).andExpect(status().isBadRequest)
-            .andExpect(jsonPath("$.detail").value(containsString("sort must be a property name")))
+            .andExpect(jsonPath("$.detail").value(containsString("sort must be one of name|email")))
     }
 }

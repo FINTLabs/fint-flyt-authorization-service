@@ -1,7 +1,6 @@
 package no.novari.flyt.authorization
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.springframework.data.core.PropertyReferenceException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
@@ -30,10 +29,6 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         val detail = ex.allErrors.mapNotNull { it.defaultMessage }.joinToString()
         return handleExceptionInternal(ex, ProblemDetail.forStatusAndDetail(status, detail), headers, status, request)
     }
-
-    @ExceptionHandler(PropertyReferenceException::class)
-    fun handleUnknownSortProperty(exception: PropertyReferenceException): ProblemDetail =
-        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Unknown sort property '${exception.propertyName}'")
 
     // Let Spring Security's ExceptionTranslationFilter answer, e.g. 403 when @PreAuthorize denies access.
     @ExceptionHandler(AccessDeniedException::class, AuthenticationException::class)

@@ -33,9 +33,9 @@ class UserController(
     fun getUsers(
         @RequestParam(defaultValue = "0") @Min(0, message = "page must not be less than 0") page: Int,
         @RequestParam(defaultValue = "10") @Min(1, message = "size must not be less than 1") size: Int,
-        // Anything but a property name fails in the database with 500. Unknown names give 400 from Spring Data.
+        // Only plain columns that the API also returns. Other paths, such as name.value, fail in Hibernate with 500.
         @RequestParam(defaultValue = "name")
-        @Pattern(regexp = "[A-Za-z][A-Za-z0-9_.]*", message = "sort must be a property name")
+        @Pattern(regexp = SORT_PROPERTIES, message = "sort must be one of $SORT_PROPERTIES")
         sort: String,
     ): UserPageResponse {
         // The database offset is an Int, so a larger offset would fail there with 500.
@@ -57,5 +57,9 @@ class UserController(
         @RequestBody users: List<User>,
     ) {
         userService.putAll(users)
+    }
+
+    private companion object {
+        const val SORT_PROPERTIES = "name|email|objectIdentifier|createdAt|lastModifiedAt"
     }
 }
