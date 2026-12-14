@@ -1,17 +1,24 @@
 package no.novari.flyt.authorization.user
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Pattern
 import no.novari.flyt.audit.actor.ActorDisplayResolver
 import no.novari.flyt.authorization.user.model.User
 import no.novari.flyt.authorization.user.model.UserEntity
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
-import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
+import org.springframework.validation.annotation.Validated
 import java.util.UUID
 
+// Constraints are checked here, after @PreAuthorize on the controller, so a non-admin gets 403 for any request.
 @Service
+@Validated
 class UserService(
     private val userRepository: UserRepository,
     private val actorDisplayResolver: ActorDisplayResolver,
@@ -59,12 +66,23 @@ class UserService(
         return mapAllFromEntities(userRepository.findAllByObjectIdentifierIn(objectIdentifiers))
     }
 
-    fun getAll(pageable: Pageable): Page<User> {
-        val page = userRepository.findAll(pageable)
-        return PageImpl(mapAllFromEntities(page.content), pageable, page.totalElements)
+    fun getAll(
+        @Min(0, message = "page must not be less than 0") page: Int,
+        @Min(1, message = "size must not be less than 1") size: Int,
+        // Only plain columns that the API also returns. Other paths, such as name.value, fail in Hibernate with 500.
+        @Pattern(regexp = SORT_PROPERTIES, message = "sort must be one of $SORT_PROPERTIES") sort: String,
+    ): Page<User> {
+        val pageable = PageRequest.of(page, size, Sort.by(sort))
+        val result = userRepository.findAll(pageable)
+        return PageImpl(mapAllFromEntities(result.content), pageable, result.totalElements)
     }
 
-    fun putAll(users: List<User>) {
+    fun putAll(
+        users: List<
+            @NotNull(message = "users must not contain null")
+            User,
+        >,
+    ) {
         val sourceApplicationIdsPerObjectIdentifier =
             users.associate { user ->
                 user.objectIdentifier to user.sourceApplicationIds
@@ -143,4 +161,8 @@ class UserService(
             lastModifiedBy = lastModifiedByDisplay,
             lastModifiedByActor = userEntity.lastModifiedBy,
         )
+
+    private companion object {
+        const val SORT_PROPERTIES = "name|email|objectIdentifier|createdAt|lastModifiedAt"
+    }
 }

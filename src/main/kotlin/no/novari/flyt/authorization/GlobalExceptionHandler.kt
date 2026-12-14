@@ -1,17 +1,13 @@
 package no.novari.flyt.authorization
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.springframework.http.HttpHeaders
+import jakarta.validation.ConstraintViolationException
 import org.springframework.http.HttpStatus
-import org.springframework.http.HttpStatusCode
 import org.springframework.http.ProblemDetail
-import org.springframework.http.ResponseEntity
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.AuthenticationException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
-import org.springframework.web.context.request.WebRequest
-import org.springframework.web.method.annotation.HandlerMethodValidationException
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 
 /** Spring's own exceptions (404, 405, 406, 415, 400, `ResponseStatusException`) are answered by the superclass. */
@@ -19,16 +15,16 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     private val log = KotlinLogging.logger {}
 
-    // The default detail is only "Validation failure". Give the client the constraint messages.
-    override fun handleHandlerMethodValidationException(
-        ex: HandlerMethodValidationException,
-        headers: HttpHeaders,
-        status: HttpStatusCode,
-        request: WebRequest,
-    ): ResponseEntity<Any>? {
-        val detail = ex.allErrors.mapNotNull { it.defaultMessage }.joinToString()
-        return handleExceptionInternal(ex, ProblemDetail.forStatusAndDetail(status, detail), headers, status, request)
-    }
+    // Constraints are checked on UserService, after the role check. Give the client the constraint messages.
+    @ExceptionHandler(ConstraintViolationException::class)
+    fun handleConstraintViolation(exception: ConstraintViolationException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST,
+            exception.constraintViolations
+                .map { it.message }
+                .sorted()
+                .joinToString(),
+        )
 
     // Let Spring Security's ExceptionTranslationFilter answer, e.g. 403 when @PreAuthorize denies access.
     @ExceptionHandler(AccessDeniedException::class, AuthenticationException::class)

@@ -105,4 +105,30 @@ class ErrorStatusHttpTest : SecurityHttpTest() {
             .andExpect(header().string(CONTENT_TYPE, MediaType.APPLICATION_PROBLEM_JSON_VALUE))
             .andExpect(jsonPath("$.detail").value("users must not contain null"))
     }
+
+    // Only admins may see what is wrong with a request to the user administration.
+    @ParameterizedTest(name = "{0} {1} gives 403 for a non-admin")
+    @CsvSource(
+        delimiter = ';',
+        nullValues = ["-"],
+        value = [
+            "GET;  /api/intern/authorization/users?page=-1;                         -",
+            "GET;  /api/intern/authorization/users?size=0;                          -",
+            "GET;  /api/intern/authorization/users?sort=name.value;                 -",
+            "GET;  /api/intern/authorization/users?page=214748365&size=10;          -",
+            "POST; /api/intern/authorization/users/actions/userPermissionBatchPut; [null]",
+        ],
+    )
+    fun `invalid request from a non-admin gives 403`(
+        method: String,
+        url: String,
+        body: String?,
+    ) {
+        mockMvc
+            .perform(
+                request(HttpMethod.valueOf(method), url)
+                    .header(AUTHORIZATION, "Bearer ${userToken()}")
+                    .apply { body?.let { contentType(MediaType.APPLICATION_JSON).content(it) } },
+            ).andExpect(status().isForbidden)
+    }
 }
