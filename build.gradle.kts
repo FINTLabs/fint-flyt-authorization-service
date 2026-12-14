@@ -30,6 +30,13 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(25)
 }
 
+kotlin {
+    compilerOptions {
+        // Emit annotations on type arguments, such as List<@NotNull User>, so Bean Validation sees them.
+        freeCompilerArgs.add("-Xemit-jvm-type-annotations")
+    }
+}
+
 repositories {
     mavenCentral()
     maven {

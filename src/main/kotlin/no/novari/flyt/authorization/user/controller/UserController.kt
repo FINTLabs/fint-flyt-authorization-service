@@ -3,6 +3,7 @@ package no.novari.flyt.authorization.user.controller
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
 import no.novari.flyt.authorization.user.UserService
 import no.novari.flyt.authorization.user.model.User
@@ -54,7 +55,10 @@ class UserController(
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Create or update user permissions in a batch")
     fun postUserPermissionBatchPutAction(
-        @RequestBody users: List<User>,
+        @RequestBody users: List<
+            @NotNull(message = "users must not contain null")
+            User,
+        >,
     ) {
         userService.putAll(users)
     }

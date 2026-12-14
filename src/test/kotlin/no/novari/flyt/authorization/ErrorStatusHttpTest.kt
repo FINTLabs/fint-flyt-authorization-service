@@ -15,6 +15,7 @@ import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -90,5 +91,18 @@ class ErrorStatusHttpTest : SecurityHttpTest() {
                     .header(AUTHORIZATION, "Bearer ${developerToken()}"),
             ).andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.detail").value(containsString("sort must be one of name|email")))
+    }
+
+    @Test
+    fun `null user in batch gives 400`() {
+        mockMvc
+            .perform(
+                post("/api/intern/authorization/users/actions/userPermissionBatchPut")
+                    .header(AUTHORIZATION, "Bearer ${developerToken()}")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("[null]"),
+            ).andExpect(status().isBadRequest)
+            .andExpect(header().string(CONTENT_TYPE, MediaType.APPLICATION_PROBLEM_JSON_VALUE))
+            .andExpect(jsonPath("$.detail").value("users must not contain null"))
     }
 }
