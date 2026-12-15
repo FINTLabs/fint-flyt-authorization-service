@@ -298,7 +298,7 @@ class InternalClientUserControllerTest : SecurityHttpTest() {
 
     @Test
     fun `admin operations pass for DEVELOPER`() {
-        whenever(userService.getAll(any())).thenReturn(PageImpl(emptyList()))
+        whenever(userService.getAll(any(), any(), any())).thenReturn(PageImpl(emptyList()))
 
         for (token in listOf(developerToken())) {
             mockMvc
