@@ -14,9 +14,6 @@ labels:
 patches:
   - patch: |-
       - op: replace
-        path: "/spec/kafka/acls/0/topic"
-        value: "ra-no.flyt.*"
-      - op: replace
         path: "/spec/orgId"
         value: "ra.no"
       - op: replace
@@ -47,11 +44,7 @@ patches:
         value:
           name: "fint.flyt.vigo.available"
           value: "false"
-      - op: add
-        path: "/spec/env/-"
-        value:
-         name: "novari.kafka.topic.orgId"
-         value: "ra-no"
+
       - op: add
         path: "/spec/env/-"
         value:

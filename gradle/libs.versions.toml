@@ -1,7 +1,6 @@
 [versions]
 spring-boot = "4.2.0"
 kotlin = "2.4.21"
-kafka-starter = "1.0.0"
 flyt-security-starter = "1.0.0"
 flyt-audit-starter = "2.0.0"
 springdoc = "3.2.1"
@@ -15,7 +14,6 @@ commons-lang3 = "3.22.0"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
-kafka-starter = { module = "no.novari:kafka-starter", version.ref = "kafka-starter" }
 flyt-security-starter = { module = "no.novari:flyt-security-starter", version.ref = "flyt-security-starter" }
 flyt-audit-starter = { module = "no.novari:flyt-audit-starter", version.ref = "flyt-audit-starter" }
 springdoc-openapi-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }

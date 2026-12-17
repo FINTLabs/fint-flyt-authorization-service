@@ -13,19 +13,11 @@ labels:
 patches:
   - patch: |-
       - op: replace
-        path: "/spec/kafka/acls/0/topic"
-        value: "ffk-no.flyt.*"
-      - op: replace
         path: "/spec/orgId"
         value: "ffk.no"
       - op: replace
         path: "/spec/ingress/routes/0/path"
         value: "/beta/ffk-no/api/intern/authorization"
-      - op: add
-        path: "/spec/env/-"
-        value:
-         name: "novari.kafka.topic.orgId"
-         value: "ffk-no"
       - op: add
         path: "/spec/env/-"
         value:

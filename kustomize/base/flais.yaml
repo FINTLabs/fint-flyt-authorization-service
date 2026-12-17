@@ -16,11 +16,6 @@ spec:
   imagePullPolicy: Always
   orgId: fintlabs.no
   image: ghcr.io/fintlabs/fint-flyt-authorization-service:sha-0000000
-  kafka:
-    enabled: true
-    acls:
-      - permission: admin
-        topic: 'no-permission'
   database:
     database: fint-flyt
   url:
