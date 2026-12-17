@@ -48,6 +48,15 @@ patches:
       - op: add
         path: "/spec/env/-"
         value:
+          name: "fint.flyt.digisak.sso.client-id"
+          valueFrom:
+            secretKeyRef:
+              name: fint-flyt-digisak-oauth2-client
+              key: fint.flyt.digisak.sso.client-id
+
+      - op: add
+        path: "/spec/env/-"
+        value:
          name: "server.servlet.context-path"
          value: "/beta/ra-no"
       - op: replace
@@ -62,14 +71,6 @@ patches:
       - op: replace
         path: "/spec/observability/metrics/path"
         value: "/beta/ra-no/actuator/prometheus"
-      - op: add
-        path: "/spec/env/-"
-        value:
-            name: "fint.flyt.digisak.sso.client-id"
-            valueFrom:
-                secretKeyRef:
-                    name: fint-flyt-digisak-oauth2-client
-                    key: fint.flyt.digisak.sso.client-id
     target:
       kind: Application
       name: fint-flyt-authorization-service

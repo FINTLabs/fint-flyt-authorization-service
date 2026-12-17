@@ -48,11 +48,20 @@ extra_resources_for_overlay() {
     nfk-no:api)
       printf 'side-oauth2-client.yaml'
       ;;
+    agderfk-no:*)
+      printf 'eapply-onepassword.yaml'
+      ;;
+    innlandetfylke-no:*)
+      printf 'conexus-onepassword.yaml'
+      ;;
     fintlabs-no:beta)
-      printf 'side-oauth2-client.yaml eapply-onepassword.yaml'
+      printf 'side-oauth2-client.yaml eapply-onepassword.yaml digisak-onepassword.yaml'
       ;;
     vlfk-no:beta)
-      printf 'eapply-onepassword.yaml'
+      printf 'digisak-onepassword.yaml eapply-onepassword.yaml'
+      ;;
+    ra-no:beta)
+      printf 'authorization-client-onepassword.yaml digisak-onepassword.yaml'
       ;;
     ra-no:*)
       printf 'authorization-client-onepassword.yaml'
@@ -79,6 +88,15 @@ extra_env_for_overlay() {
       ;;
     nfk-no:api)
       printf 'fint.flyt.isygraving.available fint.flyt.side.available'
+      ;;
+    agderfk-no:*)
+      printf 'fint.flyt.eapply.available'
+      ;;
+    innlandetfylke-no:*)
+      printf 'fint.flyt.conexus.available'
+      ;;
+    ra-no:*)
+      printf 'fint.flyt.digisak.available'
       ;;
     fintlabs-no:beta)
       printf 'fint.flyt.digisak.available fint.flyt.side.available fint.flyt.eapply.available'
@@ -109,11 +127,20 @@ extra_client_id_apps_for_overlay() {
     nfk-no:api)
       printf 'isygraving side'
       ;;
+    agderfk-no:*)
+      printf 'eapply'
+      ;;
+    innlandetfylke-no:*)
+      printf 'conexus'
+      ;;
     fintlabs-no:beta)
-      printf 'side eapply'
+      printf 'digisak side eapply'
       ;;
     vlfk-no:beta)
-      printf 'eapply'
+      printf 'digisak eapply'
+      ;;
+    ra-no:beta)
+      printf 'digisak'
       ;;
     *)
       printf ''
@@ -211,6 +238,27 @@ excluded_base_client_id_apps_for_overlay() {
       printf ''
       ;;
   esac
+}
+
+kept_base_client_env_apps_for_overlay() {
+  local namespace="$1"
+  local env_path="$2"
+
+  case "${namespace}:${env_path}" in
+    bym-oslo-kommune-no:*)
+      # The authorization client resource is deleted, but its env was put back (1b38e33).
+      printf 'authorization'
+      ;;
+    *)
+      printf ''
+      ;;
+  esac
+}
+
+# Source applications in application.yaml that are available by default.
+# An overlay that excludes their client turns them off.
+default_available_source_apps() {
+  printf 'altinn egrunnerverv hmsreg vigo'
 }
 
 authorization_credentials_from_onepassword_for_overlay() {
@@ -401,10 +449,36 @@ while IFS= read -r file; do
     EXTRA_CLIENT_ID_ENV_PATCHES="${EXTRA_CLIENT_ID_ENV_PATCHES%$'\n'}"
   fi
 
+  #
+  # Default source applications turned off because their client is excluded
+  #
+
+  excluded_base_client_id_apps="$(
+    excluded_base_client_id_apps_for_overlay "$namespace" "$env_path"
+  )"
+
+  DISABLED_ENV_PATCHES=""
+
+  for app in $(default_available_source_apps); do
+    if [[ " $excluded_base_client_id_apps " == *" $app "* ]]; then
+      DISABLED_ENV_PATCHES+=$'      - op: add\n'
+      DISABLED_ENV_PATCHES+=$'        path: "/spec/env/-"\n'
+      DISABLED_ENV_PATCHES+=$'        value:\n'
+      DISABLED_ENV_PATCHES+=$'          name: "fint.flyt.'"${app}"$'.available"\n'
+      DISABLED_ENV_PATCHES+=$'          value: "false"\n'
+    fi
+  done
+
+  DISABLED_ENV_PATCHES="${DISABLED_ENV_PATCHES%$'\n'}"
+
   EXTRA_APP_PATCHES=""
 
   if [[ -n "$EXTRA_ENV_PATCHES" ]]; then
     EXTRA_APP_PATCHES+=$'\n'"$EXTRA_ENV_PATCHES"
+  fi
+
+  if [[ -n "$DISABLED_ENV_PATCHES" ]]; then
+    EXTRA_APP_PATCHES+=$'\n'"$DISABLED_ENV_PATCHES"
   fi
 
   if [[ -n "$EXTRA_CLIENT_ID_ENV_PATCHES" ]]; then
@@ -417,12 +491,8 @@ while IFS= read -r file; do
 
   export EXTRA_APP_PATCHES
 
-  #
-  # Determine excluded base clients
-  #
-
-  excluded_base_client_id_apps="$(
-    excluded_base_client_id_apps_for_overlay "$namespace" "$env_path"
+  kept_base_client_env_apps="$(
+    kept_base_client_env_apps_for_overlay "$namespace" "$env_path"
   )"
 
   #
@@ -503,6 +573,10 @@ while IFS= read -r file; do
     EXTRA_PATCHES+=$'  - patch: |-\n'
 
     for app in $excluded_base_client_id_apps; do
+      if [[ " $kept_base_client_env_apps " == *" $app "* ]]; then
+        continue
+      fi
+
       env_index="$(base_client_env_index_for_app "$app")"
 
       EXTRA_PATCHES+=$'      - op: remove\n'

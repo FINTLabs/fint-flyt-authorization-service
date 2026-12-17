@@ -44,6 +44,7 @@ patches:
         value:
           name: "fint.flyt.vigo.available"
           value: "false"
+
       - op: add
         path: "/spec/env/-"
         value:
