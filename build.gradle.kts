@@ -79,7 +79,6 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
 
-    implementation(libs.kafka.starter)
     implementation(libs.flyt.security.starter)
     implementation(libs.flyt.audit.starter)
     implementation(libs.springdoc.openapi.webmvc.ui)

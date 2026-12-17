@@ -13,19 +13,11 @@ labels:
 patches:
   - patch: |-
       - op: replace
-        path: "/spec/kafka/acls/0/topic"
-        value: "rogfk-no.flyt.*"
-      - op: replace
         path: "/spec/orgId"
         value: "rogfk.no"
       - op: replace
         path: "/spec/ingress/routes/0/path"
         value: "/beta/rogfk-no/api/intern/authorization"
-      - op: add
-        path: "/spec/env/-"
-        value:
-         name: "novari.kafka.topic.orgId"
-         value: "rogfk-no"
       - op: add
         path: "/spec/env/-"
         value:

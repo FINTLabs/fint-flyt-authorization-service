@@ -13,19 +13,11 @@ labels:
 patches:
   - patch: |-
       - op: replace
-        path: "/spec/kafka/acls/0/topic"
-        value: "bym-oslo-kommune-no.flyt.*"
-      - op: replace
         path: "/spec/orgId"
         value: "bym.oslo.kommune.no"
       - op: replace
         path: "/spec/ingress/routes/0/path"
         value: "/bym-oslo-kommune-no/api/intern/authorization"
-      - op: add
-        path: "/spec/env/-"
-        value:
-         name: "novari.kafka.topic.orgId"
-         value: "bym-oslo-kommune-no"
       - op: add
         path: "/spec/env/-"
         value:

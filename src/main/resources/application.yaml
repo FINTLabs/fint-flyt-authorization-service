@@ -26,6 +26,5 @@ novari:
 spring:
   profiles:
     include:
-      - flyt-kafka
       - flyt-logging
       - flyt-postgres

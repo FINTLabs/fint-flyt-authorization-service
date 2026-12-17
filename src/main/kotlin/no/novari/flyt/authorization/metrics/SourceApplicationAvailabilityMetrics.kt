@@ -44,12 +44,7 @@ class SourceApplicationAvailabilityMetrics(
             }
     }
 
-    private fun resolveOrgId(): String {
-        return environment.getProperty("fint.org-id")
-            ?: environment.getProperty("novari.kafka.topic.org-id")
-            ?: environment.getProperty("novari.kafka.topic.orgId")
-            ?: "unknown"
-    }
+    private fun resolveOrgId(): String = environment.getProperty("fint.org-id", "unknown")
 
     companion object {
         const val AVAILABILITY_METRIC_NAME: String = "flyt.authorization.source.application.available"

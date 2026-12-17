@@ -326,14 +326,12 @@ while IFS= read -r file; do
   export NAMESPACE="$namespace"
   export ORG_ID="${namespace//-/.}"
   export APP_INSTANCE_LABEL="fint-flyt-authorization-service_$(app_instance_suffix "$namespace")"
-  export KAFKA_TOPIC="${namespace}.flyt.*"
   export INGRESS_BASE_PATH="${path_prefix}/api/intern/authorization"
   export SERVLET_CONTEXT_PATH="$path_prefix"
   export STARTUP_PATH="${path_prefix}/actuator/health"
   export READINESS_PATH="${path_prefix}/actuator/health/readiness"
   export LIVENESS_PATH="${path_prefix}/actuator/health/liveness"
   export METRICS_PATH="${path_prefix}/actuator/prometheus"
-  export NOVARI_KAFKA_TOPIC_ORGID="$namespace"
 
   #
   # Extra resources
@@ -602,7 +600,7 @@ while IFS= read -r file; do
   tmp="$(mktemp "$target_dir/.kustomization.yaml.XXXXXX")"
 
   envsubst \
-    '$NAMESPACE $APP_INSTANCE_LABEL $ORG_ID $KAFKA_TOPIC $INGRESS_BASE_PATH $SERVLET_CONTEXT_PATH $STARTUP_PATH $READINESS_PATH $LIVENESS_PATH $METRICS_PATH $ADDITIONAL_ORG_IDS_PATCH $EXTRA_RESOURCES $EXTRA_APP_PATCHES $EXTRA_PATCHES $NOVARI_KAFKA_TOPIC_ORGID' \
+    '$NAMESPACE $APP_INSTANCE_LABEL $ORG_ID $INGRESS_BASE_PATH $SERVLET_CONTEXT_PATH $STARTUP_PATH $READINESS_PATH $LIVENESS_PATH $METRICS_PATH $ADDITIONAL_ORG_IDS_PATCH $EXTRA_RESOURCES $EXTRA_APP_PATCHES $EXTRA_PATCHES' \
     < "$template" > "$tmp"
 
   mv "$tmp" "$target_dir/kustomization.yaml"

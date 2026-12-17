@@ -14,9 +14,6 @@ labels:
 patches:
   - patch: |-
       - op: replace
-        path: "/spec/kafka/acls/0/topic"
-        value: "agderfk-no.flyt.*"
-      - op: replace
         path: "/spec/orgId"
         value: "agderfk.no"
       - op: replace
@@ -35,11 +32,6 @@ patches:
                 secretKeyRef:
                     name: fint-flyt-eapply-oauth2-client
                     key: fint.flyt.eapply.sso.client-id
-      - op: add
-        path: "/spec/env/-"
-        value:
-         name: "novari.kafka.topic.orgId"
-         value: "agderfk-no"
       - op: add
         path: "/spec/env/-"
         value:
