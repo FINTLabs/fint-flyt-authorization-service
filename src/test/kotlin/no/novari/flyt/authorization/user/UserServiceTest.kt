@@ -3,8 +3,6 @@ package no.novari.flyt.authorization.user
 import no.novari.flyt.audit.actor.ActorDisplayProperties
 import no.novari.flyt.audit.actor.ActorDisplayResolver
 import no.novari.flyt.audit.actor.ActorNameLookup
-import no.novari.flyt.authorization.user.kafka.UserPermission
-import no.novari.flyt.authorization.user.kafka.UserPermissionEntityProducerService
 import no.novari.flyt.authorization.user.model.User
 import no.novari.flyt.authorization.user.model.UserEntity
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -31,7 +29,7 @@ class UserServiceTest {
             mock<UserRepository> {
                 on { findAuthorizedSourceApplicationIds(objectIdentifier, setOf(1L, 2L, 3L)) } doReturn setOf(2L, 3L)
             }
-        val service = UserService(repository, mock(), actorDisplayResolver)
+        val service = UserService(repository, actorDisplayResolver)
 
         val result = service.findAuthorizedSourceApplicationIds(objectIdentifier, setOf(1L, 2L, 3L))
 
@@ -43,7 +41,7 @@ class UserServiceTest {
     @Test
     fun `find authorized source application IDs skips repository for empty input`() {
         val repository = mock<UserRepository>()
-        val service = UserService(repository, mock(), actorDisplayResolver)
+        val service = UserService(repository, actorDisplayResolver)
 
         assertEquals(emptySet<Long>(), service.findAuthorizedSourceApplicationIds(UUID.randomUUID(), emptySet()))
         verify(repository, never()).findAuthorizedSourceApplicationIds(any(), any())
@@ -53,7 +51,7 @@ class UserServiceTest {
     fun `find source application IDs uses one query and does not load the user`() {
         val known = UUID.randomUUID()
         val repository = mock<UserRepository> { on { findSourceApplicationIds(known) } doReturn setOf(1L, 3L) }
-        val service = UserService(repository, mock(), actorDisplayResolver)
+        val service = UserService(repository, actorDisplayResolver)
 
         assertEquals(setOf(1L, 3L), service.findSourceApplicationIds(known))
         verify(repository, never()).findByObjectIdentifier(any())
@@ -74,8 +72,7 @@ class UserServiceTest {
             mock<UserRepository> {
                 on { findByObjectIdentifier(objectIdentifier) } doReturn existing
             }
-        val producer = mock<UserPermissionEntityProducerService>()
-        val service = UserService(repository, producer, actorDisplayResolver)
+        val service = UserService(repository, actorDisplayResolver)
 
         val result =
             service.findOrCreate(
@@ -91,7 +88,6 @@ class UserServiceTest {
         assertEquals("Existing", result.name)
         verify(repository, never()).save(any<UserEntity>())
         verify(repository, never()).saveAndFlush(any<UserEntity>())
-        verify(producer, never()).send(any())
     }
 
     @Test
@@ -110,8 +106,7 @@ class UserServiceTest {
                 on { findByObjectIdentifier(objectIdentifier) } doReturn existing
                 on { save(any<UserEntity>()) } doAnswer { it.arguments[0] as UserEntity }
             }
-        val producer = mock<UserPermissionEntityProducerService>()
-        val service = UserService(repository, producer, actorDisplayResolver)
+        val service = UserService(repository, actorDisplayResolver)
 
         val result =
             service.findOrCreate(
@@ -126,7 +121,6 @@ class UserServiceTest {
         assertEquals("From token", result.name)
         assertEquals("token@novari.no", result.email)
         verify(repository).save(existing)
-        verify(producer, never()).send(any())
     }
 
     @Test
@@ -144,8 +138,7 @@ class UserServiceTest {
             mock<UserRepository> {
                 on { findByObjectIdentifier(objectIdentifier) } doReturn existing
             }
-        val producer = mock<UserPermissionEntityProducerService>()
-        val service = UserService(repository, producer, actorDisplayResolver)
+        val service = UserService(repository, actorDisplayResolver)
 
         val result =
             service.findOrCreate(
@@ -159,7 +152,6 @@ class UserServiceTest {
 
         assertEquals("Manually corrected name", result.name)
         verify(repository, never()).save(any<UserEntity>())
-        verify(producer, never()).send(any())
     }
 
     @Test
@@ -178,8 +170,7 @@ class UserServiceTest {
                 on { findByObjectIdentifier(objectIdentifier) } doReturn existing
                 on { save(any<UserEntity>()) } doAnswer { it.arguments[0] as UserEntity }
             }
-        val producer = mock<UserPermissionEntityProducerService>()
-        val service = UserService(repository, producer, actorDisplayResolver)
+        val service = UserService(repository, actorDisplayResolver)
 
         val result =
             service.findOrCreate(
@@ -194,11 +185,10 @@ class UserServiceTest {
         assertEquals("Manually corrected name", result.name)
         assertEquals("new@novari.no", result.email)
         verify(repository).save(existing)
-        verify(producer, never()).send(any())
     }
 
     @Test
-    fun `findOrCreate inserts and publishes when user is missing`() {
+    fun `findOrCreate inserts when user is missing`() {
         val objectIdentifier = UUID.randomUUID()
         val repository =
             mock<UserRepository> {
@@ -207,8 +197,7 @@ class UserServiceTest {
                     (invocation.arguments[0] as UserEntity).apply { id = 7L }
                 }
             }
-        val producer = mock<UserPermissionEntityProducerService>()
-        val service = UserService(repository, producer, actorDisplayResolver)
+        val service = UserService(repository, actorDisplayResolver)
 
         val result =
             service.findOrCreate(
@@ -224,7 +213,6 @@ class UserServiceTest {
         assertEquals("New user", result.name)
         assertEquals(listOf(2L, 3L), result.sourceApplicationIds)
         verify(repository).saveAndFlush(any<UserEntity>())
-        verify(producer).send(UserPermission(objectIdentifier, listOf(2L, 3L)))
     }
 
     @Test
@@ -245,8 +233,7 @@ class UserServiceTest {
                     saveAndFlush(any<UserEntity>())
                 } doThrow DataIntegrityViolationException("uk_td2dvdf4t2le4cydfk7a1x17i")
             }
-        val producer = mock<UserPermissionEntityProducerService>()
-        val service = UserService(repository, producer, actorDisplayResolver)
+        val service = UserService(repository, actorDisplayResolver)
 
         val result =
             service.findOrCreate(
@@ -262,7 +249,6 @@ class UserServiceTest {
         assertEquals("Winner", result.name)
         assertEquals(listOf(5L), result.sourceApplicationIds)
         verify(repository, times(2)).findByObjectIdentifier(objectIdentifier)
-        verify(producer, never()).send(any())
     }
 
     @Test
@@ -275,8 +261,7 @@ class UserServiceTest {
                     saveAndFlush(any<UserEntity>())
                 } doThrow DataIntegrityViolationException("some other constraint")
             }
-        val producer = mock<UserPermissionEntityProducerService>()
-        val service = UserService(repository, producer, actorDisplayResolver)
+        val service = UserService(repository, actorDisplayResolver)
 
         assertThrows(DataIntegrityViolationException::class.java) {
             service.findOrCreate(
@@ -288,6 +273,5 @@ class UserServiceTest {
                 ),
             )
         }
-        verify(producer, never()).send(any())
     }
 }

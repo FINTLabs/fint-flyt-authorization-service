@@ -1,14 +1,13 @@
 # FINT Flyt Authorization Service
 
-Spring Boot service that persists Flyt user permissions, answers client authorization lookups over HTTP, and exposes internal APIs for managing user access. It maps configured SSO client IDs to source applications, synchronizes permissions to Kafka, and provisions new users from JWT claims when they first sign in.
+Spring Boot service that persists Flyt user permissions, answers client authorization lookups over HTTP, and exposes internal APIs for managing user access. It maps configured SSO client IDs to source applications and provisions new users from JWT claims when they first sign in.
 
 ## Highlights
 
 - **Internal OAuth2 APIs** — flyt-security-starter locks down `/api/intern/authorization` for users/admins and `/api/intern-klient/authorization/users` and `/api/intern-klient/authorization/clients/{clientId}` for authorized OAuth2 clients.
-- **Permission sync** — persists users in Postgres and emits `userpermission` entity events whenever users are created, updated, or bulk-synced. The topic is retained for services that have not yet migrated to HTTP authorization.
+- **Permission storage** — persists users and their `sourceApplicationIds` in Postgres.
 - **Permission auditing** — keeps an Envers history of `user_entity` and `sourceApplicationIds` changes in dedicated audit tables with actor metadata.
 - **Role-gated onboarding** — accepts users only when their token roles match a configured allow-list and auto-grants admins access to all source applications.
-- **Scheduled publishing** — optional scheduler republishes all user permissions on a fixed delay to keep downstream caches in sync.
 
 ## Architecture Overview
 
@@ -19,10 +18,8 @@ C4 diagrams are in [docs/architecture.md](docs/architecture.md).
 | `ClientAuthorizationService`                    | Maps an SSO client ID to its source application.                                                                                                                 |
 | `InternalClientAuthorizationController`         | Internal client API that returns the `ClientAuthorization` for a client ID, or `404` for unknown clients.                                                        |
 | `SourceApplications`                            | `SourceApplication` from flyt-security-starter, with the namespace's client ID (`fint.flyt.<app>.sso.client-id`) and availability (`fint.flyt.<app>.available`). |
-| `UserService`                                   | Core business logic for persisting users, mapping DTOs/entities, and emitting `UserPermission` Kafka events.                                                     |
+| `UserService`                                   | Core business logic for persisting users and mapping DTOs/entities.                                                                                             |
 | `UserRepository`                                | Spring Data JPA repository for `UserEntity` storage and lookups by `objectIdentifier`.                                                                           |
-| `UserPermissionEntityProducerService`           | Produces last-value `userpermission` events to Kafka with a 4-day retention window.                                                                              |
-| `UserPublishingComponent`                       | Conditional scheduler that republishes all users at configured intervals.                                                                                        |
 | `UserController`                                | Admin-only internal API for paginating users and bulk updating `sourceApplicationIds`.                                                                           |
 | `InternalClientUserController`                  | Client-credentials protected internal client API for single and batch user lookups by `objectIdentifier`.                                                        |
 | `MeController`                                  | Self-service internal API that provisions users from JWT claims, reports restricted-page access, and returns the current user.                                   |
@@ -32,13 +29,13 @@ C4 diagrams are in [docs/architecture.md](docs/architecture.md).
 
 Base path: `/api/intern/authorization`
 
-| Method | Path | Description | Request body | Response |
-| --- | --- | --- | --- | --- |
-| `GET` | `/me` | Returns the current user; creates one from JWT claims when absent (admins are granted all source application IDs). | – | `200 OK` with `User` JSON. |
-| `GET` | `/me/is-authorized` | Confirms the caller has a permitted role; provisions the user when missing. | – | `200 OK` with a confirmation string. |
-| `GET` | `/me/restricted-page-authorization` | Indicates whether the caller can access the user-permission page (`ROLE_ADMIN`). | – | `200 OK` with `RestrictedPageAuthorization`. |
-| `GET` | `/users` | Paginated list of users (`page`, `size`, `sort` supported). `@PreAuthorize("hasRole('ADMIN')")`, so ADMIN and DEVELOPER. | – | `200 OK` with a `Page<User>` or `403` when unauthorized. |
-| `POST` | `/users/actions/userPermissionBatchPut` | ADMIN and DEVELOPER only (`@PreAuthorize`). Bulk upsert of user permissions, then republishes all users. | JSON array of `User` objects (`objectIdentifier`, `email`, `name`, `sourceApplicationIds`). | `200 OK` or `403` on insufficient role. |
+| Method | Path                                    | Description                                                                                                              | Request body                                                                                | Response                                                 |
+| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `GET`  | `/me`                                   | Returns the current user; creates one from JWT claims when absent (admins are granted all source application IDs).       | –                                                                                           | `200 OK` with `User` JSON.                               |
+| `GET`  | `/me/is-authorized`                     | Confirms the caller has a permitted role; provisions the user when missing.                                              | –                                                                                           | `200 OK` with a confirmation string.                     |
+| `GET`  | `/me/restricted-page-authorization`     | Indicates whether the caller can access the user-permission page (`ROLE_ADMIN`).                                         | –                                                                                           | `200 OK` with `RestrictedPageAuthorization`.             |
+| `GET`  | `/users`                                | Paginated list of users (`page`, `size`, `sort` supported). `@PreAuthorize("hasRole('ADMIN')")`, so ADMIN and DEVELOPER. | –                                                                                           | `200 OK` with a `Page<User>` or `403` when unauthorized. |
+| `POST` | `/users/actions/userPermissionBatchPut` | ADMIN and DEVELOPER only (`@PreAuthorize`). Bulk upsert of user permissions.                                             | JSON array of `User` objects (`objectIdentifier`, `email`, `name`, `sourceApplicationIds`). | `200 OK` or `403` on insufficient role.                  |
 
 Errors are surfaced as standard Spring MVC responses (`403 Forbidden` when the caller lacks admin authority).
 
@@ -77,12 +74,8 @@ response contains only requested, permitted IDs.
 
 ## Kafka Integration
 
-- **Entity producer** — publishes `userpermission` entity events (partition count: 1, last/null-value retention: 4 days) whenever users are saved or bulk-updated; replay is also triggered by the scheduled publisher. This remains for backward compatibility while consumers migrate to the HTTP endpoint.
-- Topic names are built with `orgId`/`domainContext` prefixes from `novari.kafka.topic.*` and fint-kafka-starter's `KafkaTopics`.
-
-## Scheduled Tasks
-
-`UserPublishingComponent.publishUsers()` Defaults: initial delay `1s`, fixed delay `12h`. Each run republishes all stored users as `UserPermission` events.
+- **Legacy client authorization reply** — `LegacyClientAuthorizationReplier` answers client authorization requests over
+  fint-kafka request/reply for gateways that have not moved to HTTP. To be removed with FFS-2400.
 
 ## Configuration
 
@@ -90,21 +83,19 @@ The application includes the shared Spring profiles `flyt-kafka`, `flyt-logging`
 
 Key properties:
 
-| Property                                                                                     | Description                                                                                                         |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `fint.application-id`                                                                        | Defaults to `fint-flyt-authorization-service`.                                                                      |
-| `fint.flyt.authorization.sso.client-id`                                                      | Client ID allowed to call `/api/intern-klient/authorization/users`.                                                 |
-| `novari.flyt.authorization.access-control.permitted-approles.*`                              | Map of allowed app roles (e.g., `flyt-user`, `flyt-developer`) to role URIs used when onboarding users.             |
-| `novari.flyt.authorization.access-control.enabled`                                           | Enables the scheduled user-permission publisher.                                                                    |
-| `novari.flyt.authorization.access-control.sync-schedule.initial-delay-ms` / `fixed-delay-ms` | Interval settings for the publisher task.                                                                           |
-| `fint.flyt.<app>.sso.client-id`, `fint.flyt.<app>.available`                                 | Client ID and availability per `SourceApplication`. Altinn, eGrunnerverv, HMSReg and VIGO are available by default. |
-| `novari.kafka.topic.domain-context` / `novari.kafka.topic.org-id`                            | Prefixes for Kafka topics and ACLs.                                                                                 |
-| `spring.datasource.*`                                                                        | JDBC details for Postgres; Flyway migrations live under `classpath:db/migration`.                                   |
-| `spring.security.oauth2.resourceserver.jwt.issuer-uri`                                       | OAuth issuer for protecting internal endpoints.                                                                     |
-| `novari.flyt.security.user.audience`                                                         | `aud` of user tokens: the client ID from secret `fint-flyt-auth-forward-sso`. Turns on `/api/intern/**`.            |
-| `novari.flyt.security.tenant.additional-org-ids`                                             | Extra tenant organizations (afk, bfk and ofk: `viken.no,frid-iks.no`).                                              |
-| `novari.flyt.security.internal-client.authorized-client-ids`                                 | Clients allowed on `/api/intern-klient/**`. Defaults to `fint.flyt.authorization.sso.client-id`.                    |
-| `spring.kafka.consumer.group-id`                                                             | Defaults to the application ID.                                                                                     |
+| Property                                                          | Description                                                                                                         |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `fint.application-id`                                             | Defaults to `fint-flyt-authorization-service`.                                                                      |
+| `fint.flyt.authorization.sso.client-id`                           | Client ID allowed to call `/api/intern-klient/authorization/users`.                                                 |
+| `novari.flyt.authorization.access-control.permitted-approles.*`   | Map of allowed app roles (e.g., `flyt-user`, `flyt-developer`) to role URIs used when onboarding users.             |
+| `fint.flyt.<app>.sso.client-id`, `fint.flyt.<app>.available`      | Client ID and availability per `SourceApplication`. Altinn, eGrunnerverv, HMSReg and VIGO are available by default. |
+| `novari.kafka.topic.domain-context` / `novari.kafka.topic.org-id` | Prefixes for Kafka topics and ACLs.                                                                                 |
+| `spring.datasource.*`                                             | JDBC details for Postgres; Flyway migrations live under `classpath:db/migration`.                                   |
+| `spring.security.oauth2.resourceserver.jwt.issuer-uri`            | OAuth issuer for protecting internal endpoints.                                                                     |
+| `novari.flyt.security.user.audience`                              | `aud` of user tokens: the client ID from secret `fint-flyt-auth-forward-sso`. Turns on `/api/intern/**`.            |
+| `novari.flyt.security.tenant.additional-org-ids`                  | Extra tenant organizations (afk, bfk and ofk: `viken.no,frid-iks.no`).                                              |
+| `novari.flyt.security.internal-client.authorized-client-ids`      | Clients allowed on `/api/intern-klient/**`. Defaults to `fint.flyt.authorization.sso.client-id`.                    |
+| `spring.kafka.consumer.group-id`                                  | Defaults to the application ID.                                                                                     |
 
 Secrets referenced by Kustomize overlays must provide database credentials, OAuth settings, Kafka access, and SSO client IDs. The service now binds only `fint.flyt.<app>.sso.client-id` from these secrets; `client-secret` values are not injected into the application environment.
 
@@ -164,13 +155,12 @@ The script injects namespace-specific values (base paths, Kafka topics, extra te
   (tags: `org_id`, `sourceapplication_id`, `source_application`).
 - `flyt_authorization_source_application_info` exposes source-application metadata per org for label enrichment in Grafana
   (tags: `org_id`, `sourceapplication_id`, `source_application`).
-- Structured logging via the shared logging profile; user-permission publishing emits detailed log messages for traceability.
+- Structured logging via the shared logging profile.
 
 ## Development Tips
 
 - When adding a new source application, supply its `fint.flyt.<app>.sso.client-id`, assign a unique `SOURCE_APPLICATION_ID`, and update the builder test.
 - If access-control role mappings change, adjust `novari.flyt.authorization.access-control.permitted-approles` and ensure admins still get full `sourceApplicationIds` in `MeController`.
-- Bulk updates trigger Kafka publishes; keep database schema and `UserPermission` consumers aligned when altering user fields.
 - User-permission changes are now audited in `user_entity_aud`, `user_entity_source_application_ids_aud`, and `revinfo`; inspect those tables when validating access changes.
 - Update `script/render-overlay.sh` if additional organizations need custom role mappings or path prefixes.
 

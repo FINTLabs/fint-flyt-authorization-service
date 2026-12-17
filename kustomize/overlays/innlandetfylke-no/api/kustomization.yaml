@@ -4,6 +4,7 @@ namespace: innlandetfylke-no
 
 resources:
   - ../../../base
+  - conexus-onepassword.yaml
 
 labels:
   - pairs:
@@ -21,6 +22,19 @@ patches:
       - op: replace
         path: "/spec/ingress/routes/0/path"
         value: "/innlandetfylke-no/api/intern/authorization"
+      - op: add
+        path: "/spec/env/-"
+        value:
+            name: "fint.flyt.conexus.available"
+            value: "true"
+      - op: add
+        path: "/spec/env/-"
+        value:
+            name: "fint.flyt.conexus.sso.client-id"
+            valueFrom:
+                secretKeyRef:
+                    name: fint-flyt-conexus-oauth2-client
+                    key: fint.flyt.conexus.sso.client-id
       - op: add
         path: "/spec/env/-"
         value:
