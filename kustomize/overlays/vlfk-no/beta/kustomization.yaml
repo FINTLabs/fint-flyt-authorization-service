@@ -15,9 +15,6 @@ labels:
 patches:
   - patch: |-
       - op: replace
-        path: "/spec/kafka/acls/0/topic"
-        value: "vlfk-no.flyt.*"
-      - op: replace
         path: "/spec/orgId"
         value: "vlfk.no"
       - op: replace
@@ -36,25 +33,20 @@ patches:
       - op: add
         path: "/spec/env/-"
         value:
-            name: "fint.flyt.digisak.sso.client-id"
-            valueFrom:
-                secretKeyRef:
-                    name: fint-flyt-digisak-oauth2-client
-                    key: fint.flyt.digisak.sso.client-id
+          name: "fint.flyt.digisak.sso.client-id"
+          valueFrom:
+            secretKeyRef:
+              name: fint-flyt-digisak-oauth2-client
+              key: fint.flyt.digisak.sso.client-id
       - op: add
         path: "/spec/env/-"
         value:
-            name: "fint.flyt.eapply.sso.client-id"
-            valueFrom:
-                secretKeyRef:
-                    name: fint-flyt-eapply-oauth2-client
-                    key: fint.flyt.eapply.sso.client-id
+          name: "fint.flyt.eapply.sso.client-id"
+          valueFrom:
+            secretKeyRef:
+              name: fint-flyt-eapply-oauth2-client
+              key: fint.flyt.eapply.sso.client-id
 
-      - op: add
-        path: "/spec/env/-"
-        value:
-         name: "novari.kafka.topic.orgId"
-         value: "vlfk-no"
       - op: add
         path: "/spec/env/-"
         value:

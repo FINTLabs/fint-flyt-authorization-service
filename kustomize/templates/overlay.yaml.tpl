@@ -13,19 +13,11 @@ labels:
 patches:
   - patch: |-
       - op: replace
-        path: "/spec/kafka/acls/0/topic"
-        value: "$KAFKA_TOPIC"
-      - op: replace
         path: "/spec/orgId"
         value: "$ORG_ID"
       - op: replace
         path: "/spec/ingress/routes/0/path"
         value: "$INGRESS_BASE_PATH"$ADDITIONAL_ORG_IDS_PATCH$EXTRA_APP_PATCHES
-      - op: add
-        path: "/spec/env/-"
-        value:
-         name: "novari.kafka.topic.orgId"
-         value: "$NOVARI_KAFKA_TOPIC_ORGID"
       - op: add
         path: "/spec/env/-"
         value:

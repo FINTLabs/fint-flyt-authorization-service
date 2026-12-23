@@ -15,9 +15,6 @@ labels:
 patches:
   - patch: |-
       - op: replace
-        path: "/spec/kafka/acls/0/topic"
-        value: "ra-no.flyt.*"
-      - op: replace
         path: "/spec/orgId"
         value: "ra.no"
       - op: replace
@@ -51,8 +48,12 @@ patches:
       - op: add
         path: "/spec/env/-"
         value:
-         name: "novari.kafka.topic.orgId"
-         value: "ra-no"
+          name: "fint.flyt.digisak.sso.client-id"
+          valueFrom:
+            secretKeyRef:
+              name: fint-flyt-digisak-oauth2-client
+              key: fint.flyt.digisak.sso.client-id
+
       - op: add
         path: "/spec/env/-"
         value:
@@ -70,14 +71,6 @@ patches:
       - op: replace
         path: "/spec/observability/metrics/path"
         value: "/beta/ra-no/actuator/prometheus"
-      - op: add
-        path: "/spec/env/-"
-        value:
-            name: "fint.flyt.digisak.sso.client-id"
-            valueFrom:
-                secretKeyRef:
-                    name: fint-flyt-digisak-oauth2-client
-                    key: fint.flyt.digisak.sso.client-id
     target:
       kind: Application
       name: fint-flyt-authorization-service

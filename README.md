@@ -72,61 +72,54 @@ Base path: `/api/intern-klient/authorization/users`
 `sourceApplicationIds` is represented as a set in the API model: duplicate JSON array values are ignored, and the
 response contains only requested, permitted IDs.
 
-## Kafka Integration
-
-- **Legacy client authorization reply** — `LegacyClientAuthorizationReplier` answers client authorization requests over
-  fint-kafka request/reply for gateways that have not moved to HTTP. To be removed with FFS-2400.
-
 ## Configuration
 
-The application includes the shared Spring profiles `flyt-kafka`, `flyt-logging` and `flyt-postgres`.
+The application includes the shared Spring profiles `flyt-logging` and `flyt-postgres`.
 
 Key properties:
 
-| Property                                                          | Description                                                                                                         |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `fint.application-id`                                             | Defaults to `fint-flyt-authorization-service`.                                                                      |
-| `fint.flyt.authorization.sso.client-id`                           | Client ID allowed to call `/api/intern-klient/authorization/users`.                                                 |
-| `novari.flyt.authorization.access-control.permitted-approles.*`   | Map of allowed app roles (e.g., `flyt-user`, `flyt-developer`) to role URIs used when onboarding users.             |
-| `fint.flyt.<app>.sso.client-id`, `fint.flyt.<app>.available`      | Client ID and availability per `SourceApplication`. Altinn, eGrunnerverv, HMSReg and VIGO are available by default. |
-| `novari.kafka.topic.domain-context` / `novari.kafka.topic.org-id` | Prefixes for Kafka topics and ACLs.                                                                                 |
-| `spring.datasource.*`                                             | JDBC details for Postgres; Flyway migrations live under `classpath:db/migration`.                                   |
-| `spring.security.oauth2.resourceserver.jwt.issuer-uri`            | OAuth issuer for protecting internal endpoints.                                                                     |
-| `novari.flyt.security.user.audience`                              | `aud` of user tokens: the client ID from secret `fint-flyt-auth-forward-sso`. Turns on `/api/intern/**`.            |
-| `novari.flyt.security.tenant.additional-org-ids`                  | Extra tenant organizations (afk, bfk and ofk: `viken.no,frid-iks.no`).                                              |
-| `novari.flyt.security.internal-client.authorized-client-ids`      | Clients allowed on `/api/intern-klient/**`. Defaults to `fint.flyt.authorization.sso.client-id`.                    |
-| `spring.kafka.consumer.group-id`                                  | Defaults to the application ID.                                                                                     |
+| Property                                                        | Description                                                                                                         |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `fint.application-id`                                           | Defaults to `fint-flyt-authorization-service`.                                                                      |
+| `fint.flyt.authorization.sso.client-id`                         | Client ID allowed to call `/api/intern-klient/authorization/users`.                                                 |
+| `novari.flyt.authorization.access-control.permitted-approles.*` | Map of allowed app roles (e.g., `flyt-user`, `flyt-developer`) to role URIs used when onboarding users.             |
+| `fint.flyt.<app>.sso.client-id`, `fint.flyt.<app>.available`    | Client ID and availability per `SourceApplication`. Altinn, eGrunnerverv, HMSReg and VIGO are available by default. |
+| `spring.datasource.*`                                           | JDBC details for Postgres; Flyway migrations live under `classpath:db/migration`.                                   |
+| `spring.security.oauth2.resourceserver.jwt.issuer-uri`          | OAuth issuer for protecting internal endpoints.                                                                     |
+| `novari.flyt.security.user.audience`                            | `aud` of user tokens: the client ID from secret `fint-flyt-auth-forward-sso`. Turns on `/api/intern/**`.            |
+| `novari.flyt.security.tenant.additional-org-ids`                | Extra tenant organizations (afk, bfk and ofk: `viken.no,frid-iks.no`).                                              |
+| `novari.flyt.security.internal-client.authorized-client-ids`    | Clients allowed on `/api/intern-klient/**`. Defaults to `fint.flyt.authorization.sso.client-id`.                    |
 
-Secrets referenced by Kustomize overlays must provide database credentials, OAuth settings, Kafka access, and SSO client IDs. The service now binds only `fint.flyt.<app>.sso.client-id` from these secrets; `client-secret` values are not injected into the application environment.
+Secrets referenced by Kustomize overlays must provide database credentials, OAuth settings and SSO client IDs. The service now binds only `fint.flyt.<app>.sso.client-id` from these secrets; `client-secret` values are not injected into the application environment.
 
 ## Running Locally
 
 Prerequisites:
 
 - Java 25+
-- Docker (Docker Compose starts Postgres and Kafka)
+- Docker (Docker Compose starts Postgres)
 - Gradle (wrapper included)
 
 Useful commands:
 
 ```shell
-docker compose up -d                           # start Postgres on localhost:5435 and Kafka on localhost:9092
+docker compose up -d                           # start Postgres on localhost:5435
 SPRING_PROFILES_ACTIVE=local-staging ./gradlew bootRun   # start with local defaults
 ./gradlew ktlintFormat build                   # format, compile, and run tests
 ./gradlew ktlintCheck                          # run ktlint only
 ./gradlew test                                 # run unit tests only
 ```
 
-The `local-staging` profile points to `localhost:9092` for Kafka and configures database credentials/schema for local use. Override `fint.flyt.<app>.sso.client-id` and access-control properties as needed for experiments.
+The `local-staging` profile configures database credentials/schema for local use. Override `fint.flyt.<app>.sso.client-id` and access-control properties as needed for experiments.
 
-Add `--profile tools` to also start Kafdrop on http://localhost:19000. Kafka topics and the database are empty on every start.
+The database is empty on every start.
 
 ## Deployment
 
 Kustomize layout:
 
 - `kustomize/base/` contains the shared `Application` resource and OAuth/OnePassword references for each upstream SSO client.
-- `kustomize/overlays/<org>/<env>/` applies namespace labels, Kafka org IDs, URL base paths, and and extra tenant organizations per organization and environment.
+- `kustomize/overlays/<org>/<env>/` applies namespace labels, URL base paths, and extra tenant organizations per organization and environment.
 
 Templates are centralized in `kustomize/templates/`:
 
@@ -138,7 +131,7 @@ Regenerate overlays after changing the template or rendering logic:
 ./script/render-overlay.sh
 ```
 
-The script injects namespace-specific values (base paths, Kafka topics, extra tenant organizations) and rewrites each `kustomization.yaml` in place.
+The script injects namespace-specific values (base paths, extra tenant organizations) and rewrites each `kustomization.yaml` in place.
 
 ## Security
 

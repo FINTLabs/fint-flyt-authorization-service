@@ -10,14 +10,8 @@ novari:
     security:
       user:
         audience: local-frontend-client
-  kafka:
-    topic:
-      org-id: novari-no
-      default-replicas: 1
 
 spring:
-  kafka:
-    bootstrap-servers: localhost:9092
   datasource:
     hikari:
       schema: fintlabs_no
